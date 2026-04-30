@@ -20,6 +20,9 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from xgboost import XGBRegressor
+from sklearn.metrics import mean_absolute_error, r2_score
+
+from sklearn.model_selection import TimeSeriesSplit
 
 # Okay fuck this shit, this project, and this scope. I am using Luxemburg A1 data
 
@@ -314,9 +317,6 @@ models = {
         random_state=42
     )
 }
-from sklearn.metrics import mean_absolute_error, r2_score
-
-from sklearn.model_selection import TimeSeriesSplit
 
 tscv = TimeSeriesSplit(n_splits=5)
 
@@ -582,13 +582,73 @@ print(0.8267327626099492-0.8263791842478806)
 
 plt.scatter(y_test, preds)
 
+#=========================================#
+# Printing the model
 
+model = best_model
 
+lin = model.named_steps["model"]
+scaler = model.named_steps["scaler"]
 
+coeffs = lin.coef_
+intercept = lin.intercept_
 
+for feature, coef in zip(features, coeffs):
+    print(f"{feature}: {coef}")
 
+print("Intercept:", intercept)
 
+# KEEP IN MIND IT IS ALL SCALED
+# Vehicle_Flow_Rate:        -2.437538097273644
+# Traffic_Concentration:    -0.6344055416283649
+# Temperature(F):           0.14845498166298124
+# Wind_Speed(mph):          -0.1221903615527635
+# Pressure(in):             -0.08091591511180626
+# Humidity(%):              -0.015523054836122138
+# Precipitation(in):        0.007324618683490611
+# hour:                     0.30481780231150307
+# day_of_week:              -0.01881197134258432
+# is_weekend:               0.102766976131175
+# lat_round:                -0.3028062797246892
+# lon_round:                -0.0015931444999691808
+# speed_lag1:               -10.450120239388609
+# speed_lag3:               0.2830887791939524
+# flow_lag1:                2.3395582464112006
+# speed_roll3:              25.61715023082419
+# rain_x_flow:              -0.13204870375147332
+# Intercept:                107.02674666666667
 
+# UNSCALED VERSION
+
+means = scaler.mean_
+scales = scaler.scale_
+
+real_coeffs = coeffs / scales
+real_intercept = intercept - sum((coeffs * means) / scales)
+
+for feature, coef in zip(features, real_coeffs):
+    print(f"{feature}: {coef}")
+
+print("Intercept:", real_intercept)
+
+# Vehicle_Flow_Rate:        -0.0024218440452515783
+# Traffic_Concentration:    -0.17374936406978492
+# Temperature(F):           0.024129355359653517
+# Wind_Speed(mph):          -0.024998901774324428
+# Pressure(in):             -0.20843396831176533
+# Humidity(%):              -0.0022319982903438204
+# Precipitation(in):        0.5589020267819332
+# hour:                     0.043991395925385056
+# day_of_week:              -0.009548493370031462
+# is_weekend:               0.23048097828296837
+# lat_round:                -7.752600067974428
+# lon_round:                -0.014607518263802924
+# speed_lag1:               -0.5842490262793516
+# speed_lag3:               0.0157495304515809
+# flow_lag1:                0.002324485465318266
+# speed_roll3:              1.4876539470716055
+# rain_x_flow:              -0.0060139388169039515
+# Intercept:                399.09875569958274
 
 
 
